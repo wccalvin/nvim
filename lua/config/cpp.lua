@@ -1,6 +1,16 @@
 local M = {}
 
-local compiler = "clang++"
+-- Detect the available C++ compiler.
+local function get_compiler()
+	if vim.fn.executable("clang++") == 1 then
+		return "clang++"
+	elseif vim.fn.executable("g++") == 1 then
+		return "g++"
+	end
+
+	return nil
+end
+
 local flags = table.concat({
 	"-std=c++23",
 	"-Wall",
@@ -78,6 +88,16 @@ local function local_sources(entry)
 end
 
 function M.build()
+	local compiler = get_compiler()
+
+	if not compiler then
+		vim.notify(
+			"No C++ compiler found. Install clang++ or g++.",
+			vim.log.levels.ERROR
+		)
+		return false
+	end
+
 	vim.cmd("update")
 
 	local file = vim.fn.expand("%:p")
@@ -102,7 +122,7 @@ function M.build()
 		output
 	)
 
-	vim.notify("Building...", vim.log.levels.INFO)
+	vim.notify("Building with " .. compiler .. "...", vim.log.levels.INFO)
 	local result = vim.fn.system(cmd)
 
 	if vim.v.shell_error ~= 0 then
